@@ -1,0 +1,23 @@
+{
+  "name": "primhood",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --dir apps/web dev",
+    "build": "pnpm --dir apps/web build",
+    "test": "pnpm --dir apps/web test",
+    "test:run": "pnpm --dir apps/web test:run",
+    "test:e2e": "pnpm --dir apps/web test:e2e",
+    "lint": "pnpm --dir apps/web lint",
+    "type-check": "pnpm --dir apps/web type-check",
+    "db:migrate": "pnpm --dir apps/web db:migrate",
+    "db:reset": "pnpm --dir apps/web db:reset"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0"
+  }
+}

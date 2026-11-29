@@ -1,0 +1,65 @@
+project_id = "clirvhfrekiqanjhpkge"
+
+[api]
+port = 54321
+schemas = ["public", "storage", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 17
+
+[db.seed]
+# Prevent accidental automatic seeding on production; run seed.sql manually in dev/staging only.
+enabled = false
+sql_paths = ["./seed.sql"]
+
+[studio]
+port = 54323
+
+[local_smtp]
+port = 54324
+smtp_port = 54325
+pop3_port = 54326
+
+[storage]
+enabled = true
+
+[storage.buckets.product-assets]
+public = true
+file_size_limit = "10MB"
+allowed_mime_types = ["image/jpeg", "image/png", "image/webp", "image/avif", "video/mp4"]
+
+[storage.buckets.customer-memories]
+public = false
+file_size_limit = "50MB"
+allowed_mime_types = ["image/jpeg", "image/png", "image/webp", "image/avif", "video/mp4", "audio/mpeg", "audio/wav"]
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = [
+  "http://localhost:3000/auth/callback",
+  "https://staging.primhood.in/auth/callback",
+  "https://www.primhood.in/auth/callback"
+]
+jwt_expiry = 3600
+enable_signup = true
+minimum_password_length = 8
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = true
+secure_password_change = true
+
+[auth.sms]
+enable_signup = false
+
+[realtime]
+enabled = true
+
+[analytics]
+enabled = false
