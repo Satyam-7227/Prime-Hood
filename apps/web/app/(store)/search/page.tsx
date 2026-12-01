@@ -14,7 +14,7 @@ export default async function SearchPage({
   const { q } = await searchParams;
 
   return (
-    <main className="min-h-screen bg-black text-white px-4 py-12">
+    <div className="bg-ph-black text-ph-text px-4 py-12">
       <div className="max-w-4xl mx-auto space-y-8">
         <div>
           <Link href="/collections" className="text-xs text-zinc-500 hover:text-white">
@@ -49,6 +49,6 @@ export default async function SearchPage({
           )}
         </div>
       </div>
-    </main>
+    </div>
   );
 }

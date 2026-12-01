@@ -25,6 +25,15 @@ const nextConfig: NextConfig = {
 
   // ── Security headers ─────────────────────────────────────────────────────
   async headers() {
+    const isDev = process.env.NODE_ENV !== "production";
+
+    const scriptSrc = [
+      "'self'",
+      "'unsafe-inline'",
+      ...(isDev ? ["'unsafe-eval'"] : []),
+      "https://checkout.razorpay.com",
+    ].join(" ");
+
     return [
       {
         source: "/(.*)",
@@ -45,7 +54,7 @@ const nextConfig: NextConfig = {
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com",
+              `script-src ${scriptSrc}`,
               "frame-src 'self' https://api.razorpay.com",
               "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.razorpay.com",
               "img-src 'self' data: https://*.supabase.co",

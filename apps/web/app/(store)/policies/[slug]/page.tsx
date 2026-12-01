@@ -47,7 +47,7 @@ const POLICIES: Record<string, PolicyContent> = {
     sections: [
       {
         heading: "1. Dispatch & Delivery across India",
-        body: "Orders confirmed before 2:00 PM IST dispatch within 1–2 business days via our logistics partners (Shiprocket). Free shipping applies on eligible orders above ₹499.",
+        body: "Confirmed orders are dispatched across India via our logistics partners (Shiprocket). Applicable shipping charges and delivery timelines are displayed at checkout before payment.",
       },
       {
         heading: "2. Tracking",
@@ -116,7 +116,7 @@ export default async function PolicyPage({
   if (!policy) notFound();
 
   return (
-    <main className="min-h-screen bg-black text-white px-4 py-12">
+    <div className="bg-ph-black text-ph-text px-4 py-12">
       <div className="max-w-3xl mx-auto space-y-8">
         <div className="space-y-2">
           <Link href="/" className="text-xs text-zinc-500 hover:text-white">
@@ -135,6 +135,6 @@ export default async function PolicyPage({
           ))}
         </div>
       </div>
-    </main>
+    </div>
   );
 }

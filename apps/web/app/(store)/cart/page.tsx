@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function CartPage() {
   return (
-    <main className="min-h-screen bg-black text-white px-4 py-12">
+    <div className="bg-ph-black text-ph-text px-4 py-12">
       <div className="max-w-3xl mx-auto space-y-8">
         <div className="flex items-center justify-between">
           <h1 className="text-3xl font-black tracking-tight">Your Bag</h1>
@@ -29,6 +29,6 @@ export default function CartPage() {
           </Link>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

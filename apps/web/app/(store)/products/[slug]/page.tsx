@@ -71,7 +71,7 @@ export default async function ProductDetailPage({ params }: Props) {
   }
 
   return (
-    <main className="min-h-screen bg-black text-white">
+    <div className="bg-ph-black text-ph-text">
       <div className="max-w-6xl mx-auto px-4 py-12">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
           {/* Media */}
@@ -156,13 +156,13 @@ export default async function ProductDetailPage({ params }: Props) {
 
             {/* Return policy */}
             <div className="border-t border-zinc-800 pt-4 text-xs text-zinc-500 space-y-1">
-              <p>🚚 Free shipping on orders above ₹499</p>
+              <p>🚚 Shipping rates calculated at checkout</p>
               <p>↩️ 7-day return policy on unworn items</p>
               <p>🔒 Secure checkout via Razorpay</p>
             </div>
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

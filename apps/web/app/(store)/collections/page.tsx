@@ -30,7 +30,7 @@ export default async function CollectionsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-black text-white px-4 py-12">
+    <div className="bg-ph-black text-ph-text px-4 py-12">
       <div className="max-w-6xl mx-auto">
         <h1 className="text-4xl font-black tracking-tight mb-2">Collections</h1>
         <p className="text-zinc-400 mb-10">Every drop tells a story.</p>
@@ -72,6 +72,6 @@ export default async function CollectionsPage() {
           </div>
         )}
       </div>
-    </main>
+    </div>
   );
 }

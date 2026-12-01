@@ -1,43 +1,99 @@
-import Link from "next/link";
+import { createPublicClient } from "@/lib/supabase/public";
+import { StoreShell } from "@/components/layout/store-shell";
+import { HeroSection } from "@/components/home/hero-section";
+import {
+  CollectionsGrid,
+  type CollectionCardItem,
+} from "@/components/home/collections-grid";
+import {
+  LatestProducts,
+  type LatestProductItem,
+} from "@/components/home/latest-products";
+import { BrandPhilosophy } from "@/components/home/brand-philosophy";
+import { ScanYourStoryFeature } from "@/components/home/scan-your-story-feature";
 
-export default function Home() {
+// ISR — revalidate catalogue spotlight every 60 seconds
+export const revalidate = 60;
+
+export default async function HomePage() {
+  const db = createPublicClient();
+
+  let collections: CollectionCardItem[] = [];
+  let latestProducts: LatestProductItem[] = [];
+
+  if (db) {
+    const [collectionsResult, productsResult] = await Promise.all([
+      db
+        .from("collections")
+        .select("id, name, slug, description, image_key")
+        .eq("status", "active")
+        .order("sort_order")
+        .limit(3),
+      db
+        .from("products")
+        .select(
+          `
+          id, name, slug, category,
+          product_variants (
+            id, price_paise, compare_at_paise, active,
+            inventory_balances ( on_hand, reserved, safety_stock )
+          ),
+          product_media ( storage_key, alt_text, sort_order )
+        `
+        )
+        .eq("status", "active")
+        .order("created_at", { ascending: false })
+        .limit(4),
+    ]);
+
+    collections = collectionsResult.data ?? [];
+
+    latestProducts = (productsResult.data ?? []).map((product) => {
+      const activeVariants = (product.product_variants ?? []).filter(
+        (v) => v.active
+      );
+
+      const lowestVariant =
+        activeVariants.length > 0
+          ? activeVariants.reduce((min, v) =>
+              v.price_paise < min.price_paise ? v : min
+            )
+          : null;
+
+      const hasStock = activeVariants.some((v) => {
+        const bal = Array.isArray(v.inventory_balances)
+          ? v.inventory_balances[0]
+          : v.inventory_balances;
+        if (!bal) return false;
+        return bal.on_hand - bal.reserved - bal.safety_stock > 0;
+      });
+
+      const coverMedia = [...(product.product_media ?? [])].sort(
+        (a, b) => a.sort_order - b.sort_order
+      )[0];
+
+      return {
+        id: product.id,
+        name: product.name,
+        slug: product.slug,
+        category: product.category,
+        pricePaise: lowestVariant ? lowestVariant.price_paise : null,
+        compareAtPaise: lowestVariant?.compare_at_paise ?? null,
+        coverStorageKey: coverMedia?.storage_key ?? null,
+        coverAlt: coverMedia?.alt_text ?? null,
+        hasStock,
+        variantCount: activeVariants.length,
+      };
+    });
+  }
+
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-black text-white px-6">
-      {/* Hero */}
-      <div className="text-center space-y-6 max-w-2xl">
-        <div className="text-sm tracking-[0.4em] uppercase text-zinc-400">
-          India-Made Premium Streetwear
-        </div>
-        <h1 className="text-6xl md:text-8xl font-black tracking-tight">
-          PRIME<span className="text-zinc-500">.</span>HOOD
-        </h1>
-        <p className="text-zinc-400 text-lg max-w-md mx-auto">
-          Every piece tells a story. Scan yours.
-        </p>
-        <div className="flex gap-4 justify-center pt-4">
-          <Link
-            href="/collections"
-            className="px-8 py-3 bg-white text-black font-semibold rounded-sm hover:bg-zinc-200 transition-colors"
-          >
-            Shop Now
-          </Link>
-          <Link
-            href="/scan"
-            className="px-8 py-3 border border-zinc-700 text-white font-semibold rounded-sm hover:bg-zinc-900 transition-colors"
-          >
-            Scan Your Story
-          </Link>
-        </div>
-      </div>
-
-      {/* Sprint Status Banner */}
-      <div className="fixed bottom-4 right-4 bg-zinc-900 border border-zinc-700 rounded-lg p-4 text-xs text-zinc-400 max-w-xs">
-        <div className="font-semibold text-zinc-200 mb-1">Sprint 1 — Foundation</div>
-        <div>✅ Next.js 16 scaffold &amp; security headers</div>
-        <div>✅ Database migrations &amp; RLS ready</div>
-        <div>✅ Auth proxy, RBAC &amp; MFA gate active</div>
-        <div>⬜ Supabase connected (needs credentials)</div>
-      </div>
-    </main>
+    <StoreShell>
+      <HeroSection />
+      <CollectionsGrid collections={collections} />
+      <LatestProducts products={latestProducts} />
+      <BrandPhilosophy />
+      <ScanYourStoryFeature />
+    </StoreShell>
   );
 }

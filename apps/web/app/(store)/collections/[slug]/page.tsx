@@ -66,7 +66,7 @@ export default async function CollectionDetailPage({ params }: Props) {
     .filter((p): p is NonNullable<typeof p> => Boolean(p) && p.status === "active");
 
   return (
-    <main className="min-h-screen bg-black text-white px-4 py-12">
+    <div className="bg-ph-black text-ph-text px-4 py-12">
       <div className="max-w-6xl mx-auto">
         {/* Breadcrumb */}
         <nav className="text-xs text-zinc-500 mb-6">
@@ -144,6 +144,6 @@ export default async function CollectionDetailPage({ params }: Props) {
           </div>
         )}
       </div>
-    </main>
+    </div>
   );
 }

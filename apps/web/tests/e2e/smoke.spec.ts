@@ -4,21 +4,22 @@ import { test, expect } from "@playwright/test";
  * E2E: Homepage smoke test
  */
 test.describe("Homepage", () => {
-  test("loads and shows brand name", async ({ page }) => {
+  test("loads and shows brand wordmark and editorial headline", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator("h1")).toContainText("PRIME");
-    await expect(page.locator("h1")).toContainText("HOOD");
+    await expect(page.getByRole("banner").getByRole("link", { name: "PRIME.HOOD Home" })).toBeVisible();
+    await expect(page.locator("h1")).toContainText("Minimalist silhouettes.");
+    await expect(page.locator("h1")).toContainText("Bold Indian streetwear.");
   });
 
   test("shop now link goes to collections", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("link", { name: "Shop Now" }).click();
+    await page.locator("main").getByRole("link", { name: "Shop Now" }).click();
     await expect(page).toHaveURL(/\/collections/);
   });
 
-  test("scan your story link goes to scan", async ({ page }) => {
+  test("scan your story hero link goes to scan", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("link", { name: "Scan Your Story" }).click();
+    await page.locator("main").getByRole("link", { name: "Scan Your Story" }).click();
     await expect(page).toHaveURL(/\/scan/);
   });
 });
