@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ProductGallery } from "@/components/product/product-gallery";
+import { WishlistToggleButton } from "@/components/product/wishlist-toggle-button";
 import {
   AddToCartButton,
   type AddToCartVariant,
@@ -22,8 +23,12 @@ export function ProductDetailInteractive({
   const [selectedMediaId, setSelectedMediaId] = useState<string | null>(
     product.media[0]?.id ?? null
   );
+  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(
+    product.variants[0]?.id ?? null
+  );
 
   function handleVariantSelect(variant: AddToCartVariant | null) {
+    setSelectedVariantId(variant?.id ?? null);
     if (!variant) return;
     const variantMedia = product.media.find((m) => m.variantId === variant.id);
     if (variantMedia) {
@@ -60,17 +65,25 @@ export function ProductDetailInteractive({
         </div>
 
         {/* Variant Selection & Add to Bag */}
-        <AddToCartButton
-          productId={product.id}
-          productSlug={product.slug}
-          variants={product.variants}
-          availableSizes={product.sizes}
-          availableColours={product.colours}
-          fallbackPricePaise={product.pricePaise}
-          fallbackCompareAtPaise={product.compareAtPaise}
-          gstRateBps={gstRateBps}
-          onVariantSelect={handleVariantSelect}
-        />
+        <div className="space-y-3">
+          <AddToCartButton
+            productId={product.id}
+            productSlug={product.slug}
+            variants={product.variants}
+            availableSizes={product.sizes}
+            availableColours={product.colours}
+            fallbackPricePaise={product.pricePaise}
+            fallbackCompareAtPaise={product.compareAtPaise}
+            gstRateBps={gstRateBps}
+            onVariantSelect={handleVariantSelect}
+          />
+
+          <WishlistToggleButton
+            productId={product.id}
+            productSlug={product.slug}
+            variantId={selectedVariantId}
+          />
+        </div>
 
         {/* Real Product Description */}
         {product.description && (

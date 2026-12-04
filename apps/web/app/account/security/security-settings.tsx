@@ -159,7 +159,7 @@ export function SecuritySettings({
       )}
 
       {/* Two-Factor Authentication */}
-      <section className="bg-zinc-900 border border-zinc-800 rounded-lg p-6 space-y-4">
+      <section className="bg-[#09090B] border border-zinc-800 rounded-2xl p-6 space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="font-semibold text-white">Two-Factor Authentication (TOTP)</h2>
@@ -252,7 +252,7 @@ export function SecuritySettings({
       </section>
 
       {/* Change Password */}
-      <section className="bg-zinc-900 border border-zinc-800 rounded-lg p-6">
+      <section className="bg-[#09090B] border border-zinc-800 rounded-2xl p-6">
         <h2 className="font-semibold text-white mb-4">Change Password</h2>
         <form onSubmit={handlePasswordUpdate} className="space-y-4 max-w-sm">
           <div>

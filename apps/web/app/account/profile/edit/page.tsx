@@ -1,43 +1,46 @@
-import type { Metadata } from "next";
 import Link from "next/link";
-import { getAuthenticatedCustomer } from "../../_lib/get-customer";
+import { ArrowLeft, UserCog } from "lucide-react";
+import { getAuthenticatedCustomer } from "@/app/account/_lib/get-customer";
+import { ProfileForm } from "@/components/account/profile-form";
 
-export const metadata: Metadata = {
-  title: "Edit Profile",
-  robots: { index: false },
-};
-
-export default async function AccountProfileEditPage() {
+export default async function EditProfilePage() {
   const { profile } = await getAuthenticatedCustomer("/account/profile/edit");
 
   return (
-    <main className="min-h-screen bg-black text-white px-4 py-12">
-      <div className="max-w-2xl mx-auto space-y-8">
-        <div className="flex items-center justify-between">
-          <h1 className="text-3xl font-black">Profile Details</h1>
-          <Link href="/account" className="text-sm text-zinc-400 hover:text-white">
-            ← Back to Account
-          </Link>
+    <div className="space-y-6">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-400">
+            Account Details
+          </p>
+          <h2 className="mt-1 font-sans text-xl font-semibold text-white sm:text-2xl">
+            Personal Profile
+          </h2>
+        </div>
+        <Link
+          href="/account"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-white transition-colors"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Overview</span>
+        </Link>
+      </div>
+
+      <section className="rounded-2xl border border-zinc-800 bg-[#09090B] p-6 sm:p-8">
+        <div className="mb-6 flex items-center gap-3 border-b border-zinc-800/80 pb-5">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full border border-zinc-700 bg-[#121214] text-[#F59E0B]">
+            <UserCog className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold text-white">Identity & Contact</h3>
+            <p className="text-xs text-zinc-400">
+              Keep your name and mobile number current for delivery coordination.
+            </p>
+          </div>
         </div>
 
-        <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-6 space-y-4 text-sm">
-          <div>
-            <span className="text-zinc-500">Name</span>
-            <p className="text-white mt-0.5">{profile.name ?? "—"}</p>
-          </div>
-          <div>
-            <span className="text-zinc-500">Email</span>
-            <p className="text-white mt-0.5">{profile.email}</p>
-          </div>
-          <div>
-            <span className="text-zinc-500">Phone</span>
-            <p className="text-white mt-0.5">{profile.phone ?? "—"}</p>
-          </div>
-          <p className="text-xs text-zinc-500 pt-2 border-t border-zinc-800">
-            Self-service profile editing activates in Sprint 3.
-          </p>
-        </div>
-      </div>
-    </main>
+        <ProfileForm initialProfile={profile} />
+      </section>
+    </div>
   );
 }

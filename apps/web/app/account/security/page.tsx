@@ -37,27 +37,33 @@ export default async function AccountSecurityPage({
   }));
 
   return (
-    <main className="min-h-screen bg-black text-white px-4 py-12">
-      <div className="max-w-3xl mx-auto space-y-8">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-black">Security &amp; MFA</h1>
-            <p className="text-zinc-400 text-sm mt-1">
-              Manage your password and two-factor authentication.
-            </p>
-          </div>
-          <Link href="/account" className="text-sm text-zinc-400 hover:text-white">
-            ← Back to Account
-          </Link>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-400">
+            Account Protection
+          </p>
+          <h2 className="mt-1 font-sans text-xl font-semibold text-white sm:text-2xl">
+            Security &amp; MFA
+          </h2>
+          <p className="text-zinc-400 text-xs mt-1">
+            Manage your password and authenticator-app two-factor authentication.
+          </p>
         </div>
-
-        <SecuritySettings
-          initialFactors={initialFactors}
-          mfaEnrollPrompt={params.mfa_enroll === "1"}
-          mfaChallengePrompt={params.mfa_challenge === "1"}
-          redirectTo={params.redirectTo}
-        />
+        <Link
+          href="/account"
+          className="text-xs font-medium text-zinc-400 hover:text-white transition-colors"
+        >
+          ← Overview
+        </Link>
       </div>
-    </main>
+
+      <SecuritySettings
+        initialFactors={initialFactors}
+        mfaEnrollPrompt={params.mfa_enroll === "1"}
+        mfaChallengePrompt={params.mfa_challenge === "1"}
+        redirectTo={params.redirectTo}
+      />
+    </div>
   );
 }
