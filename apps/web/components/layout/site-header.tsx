@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { Search, Heart, User, ShoppingBag } from "lucide-react";
+import { Search, Heart, User } from "lucide-react";
 import { NavMenu } from "@/components/layout/nav-menu";
 import { MobileNav } from "@/components/layout/mobile-nav";
+import { HeaderBagButton } from "@/components/layout/header-bag-button";
 import { BrandWordmark } from "@/components/ui/brand-wordmark";
 import { iconButtonVariants } from "@/components/ui/icon-button";
 import { cn } from "@/lib/utils";
@@ -72,13 +73,7 @@ export function SiteHeader() {
             <User className="h-[18px] w-[18px]" aria-hidden="true" />
           </Link>
 
-          <Link
-            href="/cart"
-            aria-label="Shopping Bag"
-            className={iconButtonVariants({ variant: "ghost", size: "md" })}
-          >
-            <ShoppingBag className="h-[18px] w-[18px]" aria-hidden="true" />
-          </Link>
+          <HeaderBagButton />
         </div>
       </div>
     </header>

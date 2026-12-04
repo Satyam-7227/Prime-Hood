@@ -82,7 +82,10 @@ describe("SiteHeader", () => {
       "/account/wishlist"
     );
     expect(screen.getByRole("link", { name: "Account" })).toHaveAttribute("href", "/account");
-    expect(screen.getByRole("link", { name: "Shopping Bag" })).toHaveAttribute("href", "/cart");
+    expect(screen.getByRole("button", { name: "Shopping Bag" })).toHaveAttribute(
+      "aria-haspopup",
+      "dialog"
+    );
   });
 });
 

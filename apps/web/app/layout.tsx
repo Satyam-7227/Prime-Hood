@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Manrope, Newsreader } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
+import { CartProvider } from "@/components/cart/cart-provider";
+import { BagDrawer } from "@/components/cart/bag-drawer";
 
 const manrope = Manrope({
   subsets: ["latin"],
@@ -58,7 +60,10 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          {children}
+          <CartProvider>
+            {children}
+            <BagDrawer />
+          </CartProvider>
         </ThemeProvider>
       </body>
     </html>

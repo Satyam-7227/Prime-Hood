@@ -3,9 +3,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Minus, Plus, ShoppingBag } from "lucide-react";
+import { useCart } from "@/components/cart/cart-provider";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn, formatINR } from "@/lib/utils";
+import type { CartPayload } from "@/lib/cart/types";
 
 export interface AddToCartVariant {
   id: string;
@@ -56,6 +58,7 @@ export function AddToCartButton({
         ? ""
         : "";
 
+  const { hydrateCart, openDrawer, refreshCart } = useCart();
   const [selectedColour, setSelectedColour] = useState<string>(initialColour);
   const [selectedSize, setSelectedSize] = useState<string>(initialSize);
   const [quantity, setQuantity] = useState(1);
@@ -171,10 +174,19 @@ export function AddToCartButton({
       });
 
       if (res.ok) {
+        const data = (await res.json().catch(() => ({}))) as {
+          cart?: CartPayload;
+        };
+        if (data.cart) {
+          hydrateCart(data.cart);
+        } else {
+          void refreshCart();
+        }
         setMessage({
           type: "success",
           text: "Added to your shopping bag.",
         });
+        openDrawer();
       } else if (res.status === 401) {
         setMessage({
           type: "auth",

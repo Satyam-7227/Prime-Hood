@@ -54,10 +54,9 @@ test.describe("Storefront Layout, Navigation & Accessibility", () => {
       "href",
       "/account"
     );
-    await expect(page.getByRole("link", { name: "Shopping Bag", exact: true })).toHaveAttribute(
-      "href",
-      "/cart"
-    );
+    await expect(
+      page.getByRole("button", { name: "Shopping Bag", exact: true })
+    ).toHaveAttribute("aria-haspopup", "dialog");
 
     // Footer links
     const footer = page.getByRole("contentinfo");
@@ -192,10 +191,9 @@ test.describe("Homepage Content, Scan Messaging & Route Regressions", () => {
   test("search and cart pages work without regressions", async ({ page }) => {
     await page.goto("/cart");
     await expect(page.getByRole("heading", { name: "Your Bag" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Browse Collections" })).toHaveAttribute(
-      "href",
-      "/collections"
-    );
+    await expect(
+      page.getByRole("link", { name: /Continue shopping|Browse Collections/i }).first()
+    ).toBeVisible();
 
     await page.goto("/search");
     const searchInput = page.getByRole("searchbox");

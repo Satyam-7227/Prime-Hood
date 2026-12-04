@@ -45,6 +45,10 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
       return;
     }
 
+    // Safely merge any guest bag items held under ph_session cookie into the user account
+    await fetch("/api/cart/merge", { method: "POST" }).catch(() => null);
+    window.dispatchEvent(new Event("ph:cart-sync"));
+
     router.push(redirectTo ?? "/account");
     router.refresh();
   }
