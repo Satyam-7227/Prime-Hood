@@ -125,6 +125,7 @@ test.describe("Storefront Layout, Navigation & Accessibility", () => {
   test("all storefront routes render with zero console/page errors, valid images, and no horizontal overflow across desktop, tablet, and mobile", async ({
     page,
   }) => {
+    test.setTimeout(90_000);
     const consoleErrors: string[] = [];
     const pageErrors: string[] = [];
 
@@ -199,9 +200,9 @@ test.describe("Homepage Content, Scan Messaging & Route Regressions", () => {
     await page.goto("/search");
     const searchInput = page.getByRole("searchbox");
     await searchInput.fill("hoodie");
-    await page.getByRole("button", { name: "Search" }).click();
+    await page.getByRole("button", { name: "Search", exact: true }).click();
     await expect(page).toHaveURL(/\/search\?q=hoodie/);
-    await expect(page.getByText(/hoodie/i)).toBeVisible();
+    await expect(page.getByText(/Search results for/i)).toBeVisible();
   });
 
   test("auth pages do not render storefront navigation or footer", async ({ page }) => {

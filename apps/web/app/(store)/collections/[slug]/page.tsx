@@ -1,12 +1,26 @@
-import { notFound } from "next/navigation";
-import { createPublicClient } from "@/lib/supabase/public";
+import Image from "next/image";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { formatINR } from "@/lib/utils/index";
+import { CatalogueExplorer } from "@/components/catalogue/catalogue-explorer";
+import { createPublicClient } from "@/lib/supabase/public";
+import { getCollectionDetailBySlug } from "@/lib/catalogue/queries";
+import {
+  getProductAssetUrl,
+  parseSearchFilterParams,
+} from "@/lib/catalogue/utils";
 
 interface Props {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ size?: string; colour?: string; sort?: string; page?: string }>;
+  searchParams: Promise<{
+    size?: string;
+    colour?: string;
+    minPrice?: string;
+    maxPrice?: string;
+    inStock?: string;
+    sort?: string;
+    page?: string;
+  }>;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -30,120 +44,92 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export const revalidate = 60;
 
-export default async function CollectionDetailPage({ params }: Props) {
-  const { slug } = await params;
-  const db = createPublicClient();
-  if (!db) notFound();
+export default async function CollectionDetailPage({
+  params,
+  searchParams,
+}: Props) {
+  const [{ slug }, rawSearchParams] = await Promise.all([params, searchParams]);
+  const detail = await getCollectionDetailBySlug(slug);
 
-  // Load collection
-  const { data: collection } = await db
-    .from("collections")
-    .select("id, name, description")
-    .eq("slug", slug)
-    .eq("status", "active")
-    .single();
+  if (!detail) notFound();
 
-  if (!collection) notFound();
-
-  // Load products in collection with variants and stock
-  const { data: productCollections } = await db
-    .from("product_collections")
-    .select(`
-      products (
-        id, name, slug, description, status,
-        product_variants (
-          id, sku, size, colour, price_paise, compare_at_paise, active,
-          inventory_balances ( on_hand, reserved, safety_stock )
-        ),
-        product_media ( storage_key, alt_text, sort_order, media_type )
-      )
-    `)
-    .eq("collection_id", collection.id)
-    .order("sort_order");
-
-  const products = (productCollections ?? [])
-    .map((pc) => pc.products)
-    .filter((p): p is NonNullable<typeof p> => Boolean(p) && p.status === "active");
+  const { collection, products } = detail;
+  const filters = parseSearchFilterParams(rawSearchParams);
+  const coverUrl = getProductAssetUrl(collection.imageKey);
 
   return (
-    <div className="bg-ph-black text-ph-text px-4 py-12">
-      <div className="max-w-6xl mx-auto">
-        {/* Breadcrumb */}
-        <nav className="text-xs text-zinc-500 mb-6">
-          <Link href="/collections" className="hover:text-white">Collections</Link>
-          <span className="mx-2">/</span>
-          <span className="text-zinc-300">{collection.name}</span>
-        </nav>
+    <div className="bg-ph-black text-ph-text">
+      {/* Collection Header */}
+      <section className="border-b border-ph-border bg-ph-black">
+        <div className="container-ph py-10 sm:py-14 space-y-6">
+          {/* Breadcrumb */}
+          <nav
+            aria-label="Breadcrumb"
+            className="flex items-center gap-2 text-xs text-ph-subtle"
+          >
+            <Link href="/" className="hover:text-white transition-colors">
+              Home
+            </Link>
+            <span aria-hidden="true">/</span>
+            <Link
+              href="/collections"
+              className="hover:text-white transition-colors"
+            >
+              Collections
+            </Link>
+            <span aria-hidden="true">/</span>
+            <span className="text-ph-muted">{collection.name}</span>
+          </nav>
 
-        <h1 className="text-4xl font-black tracking-tight mb-2">{collection.name}</h1>
-        {collection.description && (
-          <p className="text-zinc-400 mb-10 max-w-xl">{collection.description}</p>
-        )}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div
+              className={
+                coverUrl ? "lg:col-span-7 space-y-3" : "lg:col-span-12 space-y-3"
+              }
+            >
+              <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-ph-subtle">
+                Collection
+              </p>
+              <h1 className="font-sans text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-[-0.025em] text-white">
+                {collection.name}
+              </h1>
+              {collection.description && (
+                <p className="text-sm sm:text-base text-ph-muted max-w-2xl leading-relaxed">
+                  {collection.description}
+                </p>
+              )}
+            </div>
 
-        {products.length === 0 ? (
-          <div className="text-center py-24 text-zinc-500">
-            <p>No products in this collection yet.</p>
+            {coverUrl && (
+              <div className="lg:col-span-5">
+                <div className="aspect-[16/9] relative rounded-xl overflow-hidden border border-ph-border bg-ph-surface">
+                  <Image
+                    src={coverUrl}
+                    alt={collection.name}
+                    fill
+                    sizes="(max-width: 1024px) 100vw, 40vw"
+                    className="object-cover"
+                    priority
+                  />
+                </div>
+              </div>
+            )}
           </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {products.map((product) => {
-              if (!product) return null;
-              const variants = product.product_variants ?? [];
-              const activeVariants = variants.filter((v) => v.active);
-              const lowestPrice = activeVariants.length > 0
-                ? Math.min(...activeVariants.map((v) => v.price_paise))
-                : null;
-              const hasStock = activeVariants.some((v) => {
-                const bal = Array.isArray(v.inventory_balances) ? v.inventory_balances[0] : v.inventory_balances;
-                if (!bal) return false;
-                return (bal.on_hand - bal.reserved - bal.safety_stock) > 0;
-              });
-              const coverMedia = (product.product_media ?? [])
-                .sort((a, b) => a.sort_order - b.sort_order)[0];
+        </div>
+      </section>
 
-              return (
-                <Link
-                  key={product.id}
-                  href={`/products/${product.slug}`}
-                  className="group block"
-                >
-                  <div className="aspect-square bg-zinc-900 rounded-lg overflow-hidden mb-3 relative">
-                    {coverMedia ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/product-assets/${coverMedia.storage_key}`}
-                        alt={coverMedia.alt_text ?? product.name}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-zinc-600 text-sm">
-                        No image
-                      </div>
-                    )}
-                    {!hasStock && (
-                      <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                        <span className="text-white text-sm font-medium bg-black/80 px-3 py-1 rounded">
-                          Out of Stock
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                  <div>
-                    <h3 className="text-white font-medium text-sm group-hover:text-zinc-300">
-                      {product.name}
-                    </h3>
-                    {lowestPrice !== null && (
-                      <p className="text-zinc-400 text-sm mt-0.5">
-                        {formatINR(lowestPrice)}
-                      </p>
-                    )}
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        )}
-      </div>
+      {/* Filterable Product Grid */}
+      <section className="container-ph py-12 sm:py-16">
+        <CatalogueExplorer
+          products={products}
+          filters={filters}
+          basePath={`/collections/${collection.slug}`}
+          emptyTitle="No pieces in this collection yet"
+          emptyMessage="Published pieces assigned to this collection will appear here automatically."
+          emptyActionHref="/collections"
+          emptyActionLabel="Browse All Collections"
+        />
+      </section>
     </div>
   );
 }

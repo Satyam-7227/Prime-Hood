@@ -1,8 +1,10 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { createPublicClient } from "@/lib/supabase/public";
 import type { Metadata } from "next";
-import { formatINR } from "@/lib/utils/index";
-import { AddToCartButton } from "./add-to-cart-button";
+import { createPublicClient } from "@/lib/supabase/public";
+import { getProductDetailBySlug } from "@/lib/catalogue/queries";
+import { ProductDetailInteractive } from "@/components/product/product-detail-interactive";
+import { ProductCard } from "@/components/product/product-card";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -32,136 +34,90 @@ export const revalidate = 30;
 
 export default async function ProductDetailPage({ params }: Props) {
   const { slug } = await params;
-  const db = createPublicClient();
-  if (!db) notFound();
+  const detail = await getProductDetailBySlug(slug);
 
-  const { data: product } = await db
-    .from("products")
-    .select(`
-      id, name, slug, description, brand, category, tax_category, gst_rate_bps, return_policy_ref,
-      product_variants (
-        id, sku, size, colour, fit, price_paise, compare_at_paise, active, weight_grams,
-        inventory_balances ( on_hand, reserved, safety_stock )
-      ),
-      product_media ( id, storage_key, alt_text, sort_order, media_type, variant_id )
-    `)
-    .eq("slug", slug)
-    .eq("status", "active")
-    .single();
+  if (!detail) notFound();
 
-  if (!product) notFound();
-
-  const activeVariants = product.product_variants?.filter((v) => v.active) ?? [];
-  const sortedMedia = [...(product.product_media ?? [])].sort((a, b) => a.sort_order - b.sort_order);
-
-  // Build structured product data for SEO (only when accurate)
-  const lowestPrice = activeVariants.length > 0
-    ? Math.min(...activeVariants.map((v) => v.price_paise))
-    : null;
-
-  const availableSizes = [...new Set(activeVariants.map((v) => v.size).filter(Boolean))];
-  const availableColours = [...new Set(activeVariants.map((v) => v.colour).filter(Boolean))];
-
-  function getVariantAts(variant: typeof activeVariants[0]): number {
-    const bal = Array.isArray(variant.inventory_balances)
-      ? variant.inventory_balances[0]
-      : variant.inventory_balances;
-    if (!bal) return 0;
-    return Math.max(0, bal.on_hand - bal.reserved - bal.safety_stock);
-  }
+  const { product, gstRateBps, returnPolicyRef, collections, relatedProducts } =
+    detail;
+  const primaryCollection = collections[0] ?? null;
 
   return (
     <div className="bg-ph-black text-ph-text">
-      <div className="max-w-6xl mx-auto px-4 py-12">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-          {/* Media */}
-          <div className="space-y-3">
-            {sortedMedia.length > 0 ? (
-              <>
-                <div className="aspect-square bg-zinc-900 rounded-lg overflow-hidden">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/product-assets/${sortedMedia[0].storage_key}`}
-                    alt={sortedMedia[0].alt_text ?? product.name}
-                    className="w-full h-full object-cover"
-                    fetchPriority="high"
-                  />
-                </div>
-                {sortedMedia.length > 1 && (
-                  <div className="grid grid-cols-4 gap-2">
-                    {sortedMedia.slice(1, 5).map((media) => (
-                      <div key={media.id} className="aspect-square bg-zinc-900 rounded overflow-hidden">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/product-assets/${media.storage_key}`}
-                          alt={media.alt_text ?? product.name}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="aspect-square bg-zinc-900 rounded-lg flex items-center justify-center text-zinc-600">
-                No image
-              </div>
-            )}
-          </div>
+      <div className="container-ph py-8 sm:py-12 space-y-14 sm:space-y-20">
+        {/* Breadcrumb */}
+        <nav
+          aria-label="Breadcrumb"
+          className="flex flex-wrap items-center gap-2 text-xs text-ph-subtle"
+        >
+          <Link href="/" className="hover:text-white transition-colors">
+            Home
+          </Link>
+          <span aria-hidden="true">/</span>
+          <Link
+            href="/collections"
+            className="hover:text-white transition-colors"
+          >
+            Collections
+          </Link>
+          {primaryCollection && (
+            <>
+              <span aria-hidden="true">/</span>
+              <Link
+                href={`/collections/${primaryCollection.slug}`}
+                className="hover:text-white transition-colors"
+              >
+                {primaryCollection.name}
+              </Link>
+            </>
+          )}
+          <span aria-hidden="true">/</span>
+          <span className="text-ph-muted truncate">{product.name}</span>
+        </nav>
 
-          {/* Product Info */}
-          <div className="space-y-6">
-            <div>
-              {product.brand && (
-                <p className="text-xs text-zinc-500 uppercase tracking-widest mb-1">{product.brand}</p>
-              )}
-              <h1 className="text-3xl font-black tracking-tight">{product.name}</h1>
-              {lowestPrice !== null && (
-                <div className="flex items-baseline gap-3 mt-3">
-                  <span className="text-2xl font-bold">{formatINR(lowestPrice)}</span>
-                  {activeVariants[0]?.compare_at_paise && (
-                    <span className="text-lg text-zinc-500 line-through">
-                      {formatINR(activeVariants[0].compare_at_paise)}
-                    </span>
-                  )}
-                  <span className="text-xs text-zinc-500">incl. GST</span>
-                </div>
-              )}
+        {/* Interactive Product Detail View */}
+        <ProductDetailInteractive
+          product={product}
+          gstRateBps={gstRateBps}
+          returnPolicyRef={returnPolicyRef}
+        />
+
+        {/* Related Products (only when real related items exist) */}
+        {relatedProducts.length > 0 && (
+          <section
+            aria-labelledby="related-products-heading"
+            className="border-t border-ph-border pt-12 sm:pt-16 space-y-8"
+          >
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-ph-subtle">
+                From The Archive
+              </p>
+              <h2
+                id="related-products-heading"
+                className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-white"
+              >
+                Related Pieces
+              </h2>
             </div>
 
-            {/* Add to Cart — client component handles variant selection */}
-            <AddToCartButton
-              productId={product.id}
-              variants={activeVariants.map((v) => ({
-                id: v.id,
-                sku: v.sku,
-                size: v.size ?? "",
-                colour: v.colour ?? "",
-                fit: v.fit ?? "",
-                pricePaise: v.price_paise,
-                compareAtPaise: v.compare_at_paise ?? null,
-                ats: getVariantAts(v),
-              }))}
-              availableSizes={availableSizes.filter(Boolean) as string[]}
-              availableColours={availableColours.filter(Boolean) as string[]}
-            />
-
-            {/* Description */}
-            {product.description && (
-              <div className="border-t border-zinc-800 pt-6">
-                <h2 className="text-sm font-semibold text-zinc-300 mb-2">About this piece</h2>
-                <p className="text-zinc-400 text-sm leading-relaxed">{product.description}</p>
-              </div>
-            )}
-
-            {/* Return policy */}
-            <div className="border-t border-zinc-800 pt-4 text-xs text-zinc-500 space-y-1">
-              <p>🚚 Shipping rates calculated at checkout</p>
-              <p>↩️ 7-day return policy on unworn items</p>
-              <p>🔒 Secure checkout via Razorpay</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {relatedProducts.map((rel) => (
+                <ProductCard
+                  key={rel.id}
+                  name={rel.name}
+                  slug={rel.slug}
+                  category={rel.category}
+                  pricePaise={rel.pricePaise}
+                  compareAtPaise={rel.compareAtPaise}
+                  coverStorageKey={rel.coverStorageKey}
+                  coverAlt={rel.coverAlt}
+                  hasStock={rel.hasStock}
+                  variantCount={rel.variantCount}
+                />
+              ))}
             </div>
-          </div>
-        </div>
+          </section>
+        )}
       </div>
     </div>
   );

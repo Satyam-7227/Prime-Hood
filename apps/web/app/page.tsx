@@ -1,4 +1,5 @@
 import { createPublicClient } from "@/lib/supabase/public";
+import { normalizeCatalogueProduct } from "@/lib/catalogue/utils";
 import { StoreShell } from "@/components/layout/store-shell";
 import { HeroSection } from "@/components/home/hero-section";
 import {
@@ -33,12 +34,12 @@ export default async function HomePage() {
         .from("products")
         .select(
           `
-          id, name, slug, category,
+          id, name, slug, category, created_at,
           product_variants (
-            id, price_paise, compare_at_paise, active,
+            id, sku, size, colour, price_paise, compare_at_paise, active,
             inventory_balances ( on_hand, reserved, safety_stock )
           ),
-          product_media ( storage_key, alt_text, sort_order )
+          product_media ( storage_key, alt_text, sort_order, media_type )
         `
         )
         .eq("status", "active")
@@ -48,41 +49,19 @@ export default async function HomePage() {
 
     collections = collectionsResult.data ?? [];
 
-    latestProducts = (productsResult.data ?? []).map((product) => {
-      const activeVariants = (product.product_variants ?? []).filter(
-        (v) => v.active
-      );
-
-      const lowestVariant =
-        activeVariants.length > 0
-          ? activeVariants.reduce((min, v) =>
-              v.price_paise < min.price_paise ? v : min
-            )
-          : null;
-
-      const hasStock = activeVariants.some((v) => {
-        const bal = Array.isArray(v.inventory_balances)
-          ? v.inventory_balances[0]
-          : v.inventory_balances;
-        if (!bal) return false;
-        return bal.on_hand - bal.reserved - bal.safety_stock > 0;
-      });
-
-      const coverMedia = [...(product.product_media ?? [])].sort(
-        (a, b) => a.sort_order - b.sort_order
-      )[0];
-
+    latestProducts = (productsResult.data ?? []).map((raw, idx) => {
+      const normalized = normalizeCatalogueProduct(raw, idx);
       return {
-        id: product.id,
-        name: product.name,
-        slug: product.slug,
-        category: product.category,
-        pricePaise: lowestVariant ? lowestVariant.price_paise : null,
-        compareAtPaise: lowestVariant?.compare_at_paise ?? null,
-        coverStorageKey: coverMedia?.storage_key ?? null,
-        coverAlt: coverMedia?.alt_text ?? null,
-        hasStock,
-        variantCount: activeVariants.length,
+        id: normalized.id,
+        name: normalized.name,
+        slug: normalized.slug,
+        category: normalized.category,
+        pricePaise: normalized.pricePaise,
+        compareAtPaise: normalized.compareAtPaise,
+        coverStorageKey: normalized.coverStorageKey,
+        coverAlt: normalized.coverAlt,
+        hasStock: normalized.hasStock,
+        variantCount: normalized.variantCount,
       };
     });
   }

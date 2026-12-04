@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { BrandWordmark } from "@/components/ui/brand-wordmark";
+import { getProductAssetUrl } from "@/lib/catalogue/utils";
 import { formatINR } from "@/lib/utils";
 
 export interface ProductCardProps {
@@ -27,11 +28,7 @@ export function ProductCard({
   variantCount,
   category,
 }: ProductCardProps) {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const imageUrl =
-    coverStorageKey && supabaseUrl && !supabaseUrl.includes("placeholder.supabase.co")
-      ? `${supabaseUrl}/storage/v1/object/public/product-assets/${coverStorageKey}`
-      : null;
+  const imageUrl = getProductAssetUrl(coverStorageKey);
 
   return (
     <Link
