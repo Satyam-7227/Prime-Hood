@@ -11,7 +11,7 @@ import {
 } from "@/lib/cart/types";
 
 export const PH_SESSION_COOKIE = "ph_session";
-export const CHECKOUT_ROUTE_AVAILABLE = false; // Enabled in Sprint 2 Phase 5 once /checkout page exists
+export const CHECKOUT_ROUTE_AVAILABLE = true;
 
 const GUEST_TOKEN_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
